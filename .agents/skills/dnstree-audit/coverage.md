@@ -2,14 +2,13 @@
 
 The ledger the `dnstree-audit` skill reads first and rewrites last.
 
-- **Commit**: `8e20d4e`
-- **Date**: 2026-11-20
-- **Scope**: the commits since `ec1961c` (ZONEVERSION asked again without it,
-  the alias result under `--all`, the resolver AD bit against the walk,
-  the mixed-case question check, `--zone-file`, `--deps` query counts,
-  `--history`, CDS and CSYNC agreement across servers, `--srv` with `--tlsa`
-  over STARTTLS and XMPP, the codec bumps to 0.6.133). The fuzz search was
-  left out: it ran apart, at the same time, for this release.
+- **Commit**: `4d8e0a9`
+- **Date**: 2026-12-01
+- **Scope**: the commits since `8e20d4e` (`--format html`, the flag
+  headings and `--transport`, `--check-resolver` taking in `--ddr`, the
+  version from the build information, the `$INCLUDE` error, the installer
+  script, the codec bump to 0.6.142, x/net 0.63.0, x/crypto 0.59.0). The fuzz
+  search was left out: it ran apart, at the same time, for this release.
 
 ## Open findings
 
@@ -33,12 +32,16 @@ The ledger the `dnstree-audit` skill reads first and rewrites last.
   `$GENERATE` line of 132 bytes makes 20,000 cuts and 17 s before the first
   query, and two lines make 131,075 questions. Keep the cuts in a set and
   look only at the name's ancestors
-  ([zonefile.go:80](../../../internal/resolver/zonefile.go#L80),
-  [zonefile.go:127](../../../internal/resolver/zonefile.go#L127)).
+  ([zonefile.go:84](../../../internal/resolver/zonefile.go#L84),
+  [zonefile.go:134](../../../internal/resolver/zonefile.go#L134)).
 - Low, unverified: `TestMailDANE` once came back with the example.com MX set
   bogus under `-race`; 260 runs after it, `-count=2` at `d0eefea`, `db990d4`,
-  `7eeec81`, `86bc3bd`, `ec3bc5c`, `ec1961c` and `8e20d4e`, and `-count=30` at
-  `ec1961c`, were clean.
+  `7eeec81`, `86bc3bd`, `ec3bc5c`, `ec1961c`, `8e20d4e` and `4d8e0a9`, and
+  `-count=30` at `ec1961c`, were clean.
+- Low: the installer's wget path follows redirects to plain http, where curl
+  is held to https by `--proto-redir`; checksums.txt comes the same way, so
+  it is no check against a downgrade. Pass `--https-only` to wget
+  ([install.sh:134](../../../docs/install.sh#L134)).
 
 ## Checked and sound
 
@@ -553,4 +556,25 @@ The ledger the `dnstree-audit` skill reads first and rewrites last.
   fields, so `schema_version` stays.
 - dnstree-web leaves `SRV`, `TLSA` and `Deps` at zero and imports neither
   dane nor rdap; no new codec import outside the four packages.
-- `go test -race -count=2 ./...` is clean at `8e20d4e`.
+- `--format html`: the walk goes in a `application/json` block after
+  `json.HTMLEscape`, so no `<`, `>` or `&` from a zone reaches the page raw
+  (`FuzzFile`); `app.js` and `app.css` hold no `</script`, `</style` or
+  `<!--` (`TestFileAssetsInline`); the walk is read by `JSON.parse` of
+  `textContent`, and the saved line set by `textContent`; nothing is fetched
+  from outside the file; refused with `--live`, `--watch` and several
+  questions; writes only to stdout.
+- `--transport` takes only udp, tcp, dot or doh, shares the group of the old
+  flags in the file of defaults, and is in `walkFlags`; `--pcap`, `--replay`
+  and the TLS flags read `cfg.Proto`, so they hold for both spellings.
+- `--check-resolver` now sets `DDR`; both stay refused with `--from` and
+  `--replay`, and neither reaches dnstree-web.
+- `cli.Version` reads only the build information; dnstree-web now imports
+  `internal/cli` and still imports neither dane nor rdap.
+- The installer checks every download against checksums.txt before use,
+  curl is held to https, and nothing runs until the last line.
+- Codec 0.6.142: `SetReply` now works in place, used only in fakens and the
+  transport tests, both on a `Copy`; the OPT is packed on the same
+  conditions as before; unpack refuses more than 100 EDNS0 options, a
+  datagram UDP then skips as unreadable until the timeout, a failed hop; the `pool` change is safe for the
+  sizes the library puts back; `sort_rdata.go` is unchanged.
+- `go test -race -count=2 ./...` is clean at `4d8e0a9`.
