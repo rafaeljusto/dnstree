@@ -1575,8 +1575,9 @@ func (t *Trace) Allowed() uint32 {
 }
 
 // Trust is the step carrying the verdict the answer rests on: the one recorded
-// where the walk ended, or the last verdict it reached where it ended without
-// an answer. It is nil for a walk that followed no chain of trust.
+// where the walk ended, or the last verdict it reached where the step it ended
+// on carries none, as with no answer, or another server's copy under --all. It
+// is nil for a walk that followed no chain of trust.
 //
 // An answer reached through aliases rests on every one of them, the way a
 // validator sets AD for a whole response or not at all (RFC 6840 5.8): a
@@ -1588,25 +1589,25 @@ func (t *Trace) Allowed() uint32 {
 // judged from above, so a referral carries the verdict of the zone it points
 // at, and only the step has both.
 func (t *Trace) Trust() *Step {
-	if result := t.Result(); result != nil && result.DNSSEC != nil {
-		if result.DNSSEC.State == Secure {
-			for step := range t.Mainline() {
-				if step != result && step.Kind == KindCNAME && !step.Minimised &&
-					step.DNSSEC != nil && step.DNSSEC.State != Secure {
-					return step
-				}
+	end := t.Result()
+	if end == nil || end.DNSSEC == nil {
+		end = nil
+		for step := range t.Mainline() {
+			if step.DNSSEC != nil {
+				end = step
 			}
 		}
-		return result
 	}
-
-	var last *Step
+	if end == nil || end.DNSSEC.State != Secure {
+		return end
+	}
 	for step := range t.Mainline() {
-		if step.DNSSEC != nil {
-			last = step
+		if step != end && step.Kind == KindCNAME && !step.Minimised &&
+			step.DNSSEC != nil && step.DNSSEC.State != Secure {
+			return step
 		}
 	}
-	return last
+	return end
 }
 
 // Chain is the step carrying what the chain of trust came to, read the way the

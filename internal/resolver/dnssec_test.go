@@ -1022,3 +1022,82 @@ alias IN CNAME www.example.com.
 		})
 	}
 }
+
+// TestDNSSECAliasChainAskedOfEveryServer covers --all on aliases into a signed
+// zone with two servers: the walk ends on the second server's copy of the
+// answer, which carries no verdict, and the aliases still have to count.
+func TestDNSSECAliasChainAskedOfEveryServer(t *testing.T) {
+	t.Parallel()
+
+	const com = `
+@           IN SOA ns hostmaster 1 7200 3600 1209600 3600
+@           IN NS  ns
+ns          IN A   192.0.2.2
+example     IN NS  ns1.example
+example     IN NS  ns2.example
+ns1.example IN A   192.0.2.3
+ns2.example IN A   192.0.2.4
+plain       IN NS  ns.plain
+ns.plain    IN A   192.0.2.6
+`
+	const example = `
+@   IN SOA ns1 hostmaster 1 7200 3600 1209600 3600
+@   IN NS  ns1
+@   IN NS  ns2
+ns1 IN A   192.0.2.3
+ns2  IN A     192.0.2.4
+www  IN A     192.0.2.80
+link IN CNAME www
+`
+	const plain = `
+@     IN SOA   ns hostmaster 1 7200 3600 1209600 3600
+@     IN NS    ns
+ns    IN A     192.0.2.6
+alias IN CNAME www.example.com.
+`
+	hierarchy := fakens.NewHierarchy(t)
+	root := hierarchy.Add(fakens.Config{
+		Name: "a.root-servers.net.", Origin: ".", Zone: rootZone, Declared: "192.0.2.1", DNSSEC: true,
+	})
+	hierarchy.Add(fakens.Config{Name: "ns.com.", Origin: "com.", Zone: com, Declared: "192.0.2.2", DNSSEC: true})
+	hierarchy.Add(fakens.Config{
+		Name: "ns1.example.com.", Origin: "example.com.", Zone: example, Declared: "192.0.2.3", DNSSEC: true,
+	})
+	hierarchy.Add(fakens.Config{
+		Name: "ns2.example.com.", Origin: "example.com.", Zone: example, Declared: "192.0.2.4", DNSSEC: true,
+	})
+	hierarchy.Add(fakens.Config{Name: "ns.plain.com.", Origin: "plain.com.", Zone: plain, Declared: "192.0.2.6"})
+	h, cfg := harness{hierarchy, root}, resolver.Config{DNSSEC: true, All: true, Anchors: root.Anchors(t)}
+
+	tests := map[string]struct {
+		qname string
+		want  trace.DNSSECState
+		zone  string
+	}{
+		"an unsigned alias into a signed zone is insecure": {
+			qname: "alias.plain.com", want: trace.Insecure, zone: "plain.com.",
+		},
+		"a signed alias within a signed zone stays secure": {
+			qname: "link.example.com", want: trace.Secure, zone: "example.com.",
+		},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			tr, err := newResolver(t, h, cfg).Resolve(t.Context(), test.qname, "A")
+			if err != nil {
+				t.Fatalf("Resolve: %v", err)
+			}
+			if result := tr.Result(); result == nil || result.Kind != trace.KindAnswer {
+				t.Fatalf("got %+v, want an answer: %s", result, format(steps(tr)))
+			}
+			for name, step := range map[string]*trace.Step{"Trust": tr.Trust(), "Chain": tr.Chain()} {
+				if step == nil || step.DNSSEC == nil {
+					t.Fatalf("%s: got no verdict: %s", name, format(steps(tr)))
+				}
+				if step.DNSSEC.State != test.want || step.DNSSEC.Zone != test.zone {
+					t.Errorf("%s: got %s for %s, want %s for %s", name, step.DNSSEC.State, step.DNSSEC.Zone, test.want, test.zone)
+				}
+			}
+		})
+	}
+}
