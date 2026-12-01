@@ -6,6 +6,7 @@ NODE ?= node
 # pinned version when it is not.
 GOLANGCI_LINT_VERSION ?= v2.14.0
 HADOLINT_VERSION ?= v2.15.1
+SHELLCHECK_VERSION ?= v0.11.0
 NFPM_VERSION ?= v2.49.0
 
 # vhs records the terminal demos. It is pinned and always run through `go run`
@@ -58,7 +59,7 @@ MAN_DATE ?= $(shell git log -1 --format=%cs 2>/dev/null || date -u +'%Y-%m-%d')
 # read, and the man page. Only finished artefacts reach dist.
 BUILD := build
 
-.PHONY: all build install test race js lint lint-docker vuln check live fuzz goldens dist man \
+.PHONY: all build install test race js lint lint-docker lint-sh vuln check live fuzz goldens dist man \
 	archives packages formula checksums image image-push image-web image-web-push web-lambda clean roothints demos demo-3d
 
 # The stages of dist read each other's output, so they run one after another
@@ -93,6 +94,11 @@ lint:
 # hadolint runs from its own image, so there is nothing to install.
 lint-docker:
 	docker run --rm -i hadolint/hadolint:$(HADOLINT_VERSION) < Dockerfile
+
+# The install script is piped into dash and busybox, so it is held to POSIX sh.
+lint-sh:
+	docker run --rm -v $(CURDIR):/mnt:ro -w /mnt koalaman/shellcheck:$(SHELLCHECK_VERSION) \
+		-s sh docs/install.sh scripts/*.sh
 
 # Separate from lint: this one goes red when somebody else publishes a CVE,
 # not when this code changes.

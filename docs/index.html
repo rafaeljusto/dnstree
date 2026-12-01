@@ -1216,6 +1216,11 @@ dig @108.162.192.162 example.com. DNSKEY +norecurse +bufsize=1232 +dnssec</pre>
       dropped: what is copied has to be what is read. -->
       <div class="installs">
         <div class="cmd">
+          <span class="what">script</span>
+          <code>curl -sSfL <span class="host">https://rafaeljusto.github.io/dnstree/</span>install.sh | sh</code>
+          <button class="copy" type="button">copy</button>
+        </div>
+        <div class="cmd">
           <span class="what">go</span>
           <code>go install github.com/rafaeljusto/dnstree/v2/cmd/dnstree@latest</code>
           <button class="copy" type="button">copy</button>

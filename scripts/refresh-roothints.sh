@@ -2,7 +2,7 @@
 # Refreshes the embedded root hints and DNSSEC trust anchors.
 set -eu
 
-dir=$(CDPATH= cd -- "$(dirname -- "$0")/../internal/roothints/data" && pwd)
+dir=$(CDPATH='' cd -- "$(dirname -- "$0")/../internal/roothints/data" && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 

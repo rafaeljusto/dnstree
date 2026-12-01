@@ -177,6 +177,7 @@ make check        # what CI runs, less hadolint, the packaging dry run and the i
 make lint         # go vet and golangci-lint
 make js           # the pages' own logic, under node's built-in test runner (node 22 or later)
 make lint-docker  # hadolint against the Dockerfile
+make lint-sh      # shellcheck against the install script and scripts/
 make vuln         # govulncheck against the vulnerability database
 make goldens      # rewrite the renderer goldens and docs/trace.schema.json; read the diff
 make live         # goes out to the real root servers; never part of check

@@ -1,6 +1,9 @@
 ## Install
 
 ```sh
+# Any system: picks Homebrew, a package or a plain binary, and checks the download
+curl -sSfL https://rafaeljusto.github.io/dnstree/install.sh | sh -s @VERSION@
+
 # Debian, Ubuntu
 curl -LO @BASE@/dnstree_@BARE@_amd64.deb && sudo dpkg -i dnstree_@BARE@_amd64.deb
 

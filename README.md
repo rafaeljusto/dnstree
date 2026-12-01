@@ -55,6 +55,19 @@ the chain of trust holds.
 ## Installing
 
 ```
+curl -sSfL https://rafaeljusto.github.io/dnstree/install.sh | sh
+```
+
+The script finds the dnstree you already have and upgrades it the way it came
+— Homebrew, a Debian, RPM or Alpine package, `go install` or a plain binary —
+and on a first install takes the one your system prefers. It checks every
+download against the release's `checksums.txt`. Name a version with
+`sh -s v2.15.0`, see what it would do with `sh -s -- -n`, and the rest with
+`sh -s -- -h`. With wget, `wget -O- -nv` in place of `curl -sSfL`.
+
+Or build it with Go:
+
+```
 go install github.com/rafaeljusto/dnstree/v2/cmd/dnstree@latest
 ```
 

@@ -4,7 +4,7 @@
 # CHROME names the browser when it is not where this looks for it.
 set -eu
 
-root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 dnstree=${DNSTREE:-$root/build/dnstree}
 out=${1:-$root/docs/demo-3d.png}
 

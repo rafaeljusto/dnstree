@@ -120,6 +120,20 @@ the skill through Claude Code against the cases in
 [`.agents/evals/dnstree-skill`](../.agents/evals/dnstree-skill/cases.md) and
 grades the answers; it spends API credit, so it runs only when dispatched.
 
+## The install script
+
+[`docs/install.sh`](../docs/install.sh) is served by the pages workflow at
+`https://rafaeljusto.github.io/dnstree/install.sh`, so a change reaches users
+when it is merged, not when it is released. It reads the release files by the
+names above, and uses `checksums.txt` as the list of what a release carries.
+Rename an asset and the script falls back to the plain binary.
+
+Homebrew no longer installs a formula from a file outside a tap, so the script
+copies `dnstree.rb` into a local tap, `rafaeljusto/dnstree`, and installs from
+there. The RPM and the `.apk` are not signed. The script installs them with
+`--nosignature` and `--allow-untrusted`, after it checks the checksum.
+`make lint-sh` holds the script to POSIX sh.
+
 ## The release notes
 
 [`install.md`](install.md) is the install section appended to every release
