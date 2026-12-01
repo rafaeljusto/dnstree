@@ -96,9 +96,12 @@ lint-docker:
 	docker run --rm -i hadolint/hadolint:$(HADOLINT_VERSION) < Dockerfile
 
 # The install script is piped into dash and busybox, so it is held to POSIX sh.
+# An emoji drawn with U+FE0F is one cell to most terminals and two on screen,
+# so it covers the space after it.
 lint-sh:
 	docker run --rm -v $(CURDIR):/mnt:ro -w /mnt koalaman/shellcheck:$(SHELLCHECK_VERSION) \
 		-s sh docs/install.sh scripts/*.sh
+	@! grep -n "$$(printf '\357\270\217')" docs/install.sh
 
 # Separate from lint: this one goes red when somebody else publishes a CVE,
 # not when this code changes.

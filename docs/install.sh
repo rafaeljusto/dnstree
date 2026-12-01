@@ -66,7 +66,7 @@ step() { log "$(icon "$1" '==> ')${BOLD}$2${RESET}"; }
 detail() { log "   $*"; }
 row() { log "   ${DIM}$(printf '%-8s' "$1")${RESET} $2"; }
 ok() { log "$(icon ✅ 'ok: ')${GREEN}$*${RESET}"; }
-warn() { printf '%s\n' "$(icon ⚠️ 'warning: ')${YELLOW}$*${RESET}" >&2; }
+warn() { printf '%s\n' "$(icon ❗ 'warning: ')${YELLOW}$*${RESET}" >&2; }
 die() {
 	printf '%s\n' "$(icon ❌ 'error: ')${RED}$*${RESET}" >&2
 	DIED=1
@@ -182,7 +182,7 @@ has_asset() { [ -n "$(want_sum "$1")" ]; }
 # checksums.txt before anything uses it.
 fetch() {
 	name=$1
-	step ⬇️ "downloading $name"
+	step 📥 "downloading $name"
 	[ -z "$DRY_RUN" ] || return 0
 	http_get "$GITHUB/releases/download/$TAG/$name" "$TMP/$name" ||
 		die "could not download $name: check the network, and run it again"
@@ -509,7 +509,10 @@ verify() {
 	fi
 
 	got=$(version_of "$TARGET")
-	if [ "$got" != "$BARE" ]; then
+	if [ -z "$got" ] && [ "$METHOD" = go ]; then
+		# Releases before the build information was read report dev.
+		detail "$(icon 💬 '')go install built $TAG, which says dev when asked for its version"
+	elif [ "$got" != "$BARE" ]; then
 		warn "$TARGET says ${got:-nothing} when asked for its version, not $BARE: run it to see why"
 		return
 	fi
@@ -627,7 +630,9 @@ main() {
 	row system "$OS/$ARCH"
 	row wants "$label"
 	if [ -n "$CUR_PATH" ]; then
-		row found "${CUR_VERSION:+v$CUR_VERSION }${DIM}at $CUR_PATH ($(method_name "$CUR_METHOD"))${RESET}"
+		have="a build with no version"
+		[ -z "$CUR_VERSION" ] || have=v$CUR_VERSION
+		row found "$have ${DIM}at $CUR_PATH ($(method_name "$CUR_METHOD"))${RESET}"
 		every_copy | while IFS= read -r f; do
 			[ "$f" = "$(canon "$CUR_PATH")" ] || row also "${DIM}$f, hidden behind the one above${RESET}"
 		done
@@ -644,9 +649,9 @@ main() {
 	fi
 	if [ "$METHOD" = "$CUR_METHOD" ] && [ -n "$CUR_VERSION" ]; then
 		if older "$CUR_VERSION" "$BARE"; then
-			step ⬆️ "upgrading v$CUR_VERSION $TO $TAG"
+			step ⏫ "upgrading v$CUR_VERSION $TO $TAG"
 		elif older "$BARE" "$CUR_VERSION"; then
-			step ⬇️ "downgrading v$CUR_VERSION $TO $TAG"
+			step ⏬ "downgrading v$CUR_VERSION $TO $TAG"
 		fi
 	fi
 
