@@ -134,6 +134,15 @@ there. The RPM and the `.apk` are not signed. The script installs them with
 `--nosignature` and `--allow-untrusted`, after it checks the checksum.
 `make lint-sh` holds the script to POSIX sh.
 
+The packages are unsigned on purpose. The key would live in this repository's
+secrets, beside the release it signs, so it would vouch for little more than
+`checksums.txt` does, and every user would first have to import it. rpm 6
+refuses an unsigned package, so the release notes give `dnf install`, which
+installs a local one with a warning. The script uses
+`rpm -U --nosignature` instead: it upgrades, downgrades and reinstalls the same
+way, needs no repository metadata, and works where there is no dnf, as on
+openSUSE. A signing key becomes worth it with a dnf repository to upgrade from.
+
 ## The release notes
 
 [`install.md`](install.md) is the install section appended to every release

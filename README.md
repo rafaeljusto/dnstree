@@ -101,7 +101,7 @@ The release notes give the command for each, with the version in place of
 sudo dpkg -i dnstree_X.Y.Z_amd64.deb
 
 # Fedora, RHEL
-sudo rpm -i dnstree-X.Y.Z-1.x86_64.rpm
+sudo dnf install ./dnstree-X.Y.Z-1.x86_64.rpm
 
 # Alpine
 sudo apk add --allow-untrusted dnstree_X.Y.Z_x86_64.apk

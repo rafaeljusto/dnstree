@@ -8,7 +8,7 @@ curl -sSfL https://rafaeljusto.github.io/dnstree/install.sh | sh -s @VERSION@
 curl -LO @BASE@/dnstree_@BARE@_amd64.deb && sudo dpkg -i dnstree_@BARE@_amd64.deb
 
 # Fedora, RHEL
-sudo rpm -i @BASE@/dnstree-@BARE@-1.x86_64.rpm
+sudo dnf install @BASE@/dnstree-@BARE@-1.x86_64.rpm
 
 # Alpine
 curl -LO @BASE@/dnstree_@BARE@_x86_64.apk && sudo apk add --allow-untrusted dnstree_@BARE@_x86_64.apk
