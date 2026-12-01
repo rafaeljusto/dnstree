@@ -117,6 +117,18 @@ jobs:
           dnstree --version
           zcat /usr/share/man/man1/dnstree.1.gz | sed -n 1,3p
 
+      # Each format has its own parser, and a package one accepts another may
+      # refuse: every .apk up to v2.20.1 failed to install on Alpine. The
+      # packages are not signed, which the newest rpm refuses by default.
+      - name: Install the other packages
+        run: |
+          set -euo pipefail
+
+          docker run --rm -v "$PWD/dist:/d:ro" alpine:latest sh -c \
+            'apk add --no-network --allow-untrusted /d/dnstree_0.0.0_x86_64.apk && dnstree --version'
+          docker run --rm -v "$PWD/dist:/d:ro" fedora:latest sh -c \
+            'rpm -U --nosignature /d/dnstree-0.0.0-1.x86_64.rpm && dnstree --version'
+
   # The images are only ever pushed by a release, so the same reasoning holds:
   # both are built here, for every platform a release publishes, and kept
   # nowhere. A release that failed half way would ship one without the other.

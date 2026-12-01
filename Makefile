@@ -6,7 +6,7 @@ NODE ?= node
 # pinned version when it is not.
 GOLANGCI_LINT_VERSION ?= v2.14.0
 HADOLINT_VERSION ?= v2.15.1
-NFPM_VERSION ?= v2.47.0
+NFPM_VERSION ?= v2.49.0
 
 # vhs records the terminal demos. It is pinned and always run through `go run`
 # rather than taken from the PATH: 0.12.0 hands its own cancelled context to
