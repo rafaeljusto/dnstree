@@ -19,6 +19,7 @@ import (
 	"net/netip"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"sync"
@@ -108,6 +109,9 @@ var stdin io.Reader = os.Stdin
 var carried = func(t transport.Transport) transport.Transport { return t }
 
 func main() {
+	// Here rather than in run, so that the tests and the goldens see dev.
+	version = cli.Version(version, debug.ReadBuildInfo)
+
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	code := run(ctx, os.Args[1:], os.Stdout, os.Stderr)
 	stop() // os.Exit runs no deferred function

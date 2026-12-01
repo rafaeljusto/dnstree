@@ -2,6 +2,7 @@ package cli_test
 
 import (
 	"bytes"
+	"runtime/debug"
 	"strings"
 	"testing"
 
@@ -35,6 +36,50 @@ func TestWriteVersion(t *testing.T) {
 			cli.WriteVersion(&buf, "1.2.3", test.charset, test.mode)
 			if got, want := buf.String(), "dnstree 1.2.3\n"; got != want {
 				t.Errorf("got %q, want %q", got, want)
+			}
+		})
+	}
+}
+
+func TestVersion(t *testing.T) {
+	built := func(version string) func() (*debug.BuildInfo, bool) {
+		return func() (*debug.BuildInfo, bool) {
+			return &debug.BuildInfo{Main: debug.Module{Version: version}}, true
+		}
+	}
+	unread := func() (*debug.BuildInfo, bool) { return nil, false }
+
+	tests := map[string]struct {
+		stamped string
+		read    func() (*debug.BuildInfo, bool)
+		want    string
+	}{
+		"a stamped release keeps its stamp": {
+			stamped: "v2.20.1",
+			read:    built("v2.20.0"),
+			want:    "v2.20.1",
+		},
+		"go install reports the module version it fetched": {
+			stamped: "dev",
+			read:    built("v2.20.1"),
+			want:    "v2.20.1",
+		},
+		"a build from a checkout with no version stays dev": {
+			stamped: "dev",
+			read:    built("(devel)"),
+			want:    "dev",
+		},
+		"a binary with no build information stays dev": {
+			stamped: "dev",
+			read:    unread,
+			want:    "dev",
+		},
+	}
+
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			if got := cli.Version(test.stamped, test.read); got != test.want {
+				t.Errorf("got %q, want %q", got, test.want)
 			}
 		})
 	}

@@ -12,8 +12,10 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"syscall"
 
+	"github.com/rafaeljusto/dnstree/v2/internal/cli"
 	"github.com/rafaeljusto/dnstree/v2/internal/resolver"
 	"github.com/rafaeljusto/dnstree/v2/internal/roothints"
 	"github.com/rafaeljusto/dnstree/v2/internal/server"
@@ -24,6 +26,8 @@ import (
 var version = "dev"
 
 func main() {
+	version = cli.Version(version, debug.ReadBuildInfo)
+
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	code := run(ctx, os.Args[1:], os.Stderr)
 	stop() // os.Exit runs no deferred function
