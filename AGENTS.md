@@ -15,8 +15,8 @@ teaches their models to run the tool, not to work on it.
 
 ## Before handing work back
 
-`make check` is what CI runs, less hadolint, the packaging dry run and the image
-builds. Three things it does not run:
+`make check` is what CI runs, less hadolint, shellcheck, the packaging dry run
+with its installs, and the image builds. Three things it does not run:
 
 - `make live` goes out to the real root servers. CI runs it weekly, because the
   embedded hints and trust anchors go stale silently.

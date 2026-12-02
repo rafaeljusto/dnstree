@@ -102,8 +102,8 @@ request, go through this checklist:
    changes against the `main` branch.
 3. Run `make check`. It builds, lints, runs the whole suite under `-race` and
    the pages' tests under node 22 or later, and checks the dependencies for
-   known vulnerabilities — what CI runs, less hadolint, the packaging dry run
-   and the image builds.
+   known vulnerabilities — what CI runs, less hadolint, shellcheck, the
+   packaging dry run with its installs, and the image builds.
 4. Give the pull request title a descriptive prefix. See below: the pull
    request lands as one squashed commit under that title, and the release
    version is worked out from it.
@@ -173,7 +173,7 @@ on purpose — there is a knob for lame servers, truncation, out-of-bailiwick
 glue, broken signatures and more.
 
 ```bash
-make check        # what CI runs, less hadolint, the packaging dry run and the images
+make check        # what CI runs, less hadolint, shellcheck, the packaging and the images
 make lint         # go vet and golangci-lint
 make js           # the pages' own logic, under node's built-in test runner (node 22 or later)
 make lint-docker  # hadolint against the Dockerfile
