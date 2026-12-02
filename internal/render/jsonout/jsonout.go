@@ -6,6 +6,7 @@ import (
 	"io"
 	"math"
 	"net/netip"
+	"strings"
 	"time"
 
 	"github.com/rafaeljusto/dnstree/v2/internal/trace"
@@ -36,8 +37,9 @@ func Line(w io.Writer, tr *trace.Trace) error {
 func convertTrace(tr *trace.Trace) document {
 	document := document{SchemaVersion: SchemaVersion}
 	if tr != nil {
+		raw := tr
 		tr = tr.Shown()
-		document.Question = question{Name: tr.Question.Name, Type: tr.Question.Type, Class: tr.Question.Class}
+		document.Question = question{Name: savedName(raw.Question.Name), Type: tr.Question.Type, Class: tr.Question.Class}
 		document.ElapsedMS = milliseconds(tr.Elapsed)
 		// Kept whole, since the time left on a signature is read against it
 		// and a replay has to say what the walk said.
@@ -47,7 +49,7 @@ func convertTrace(tr *trace.Trace) document {
 		for _, answer := range tr.Resolvers {
 			document.Resolvers = append(document.Resolvers, convertResolver(answer))
 		}
-		document.Root = convert(tr.Root, tr.Timed)
+		document.Root = convert(tr.Root, raw.Root, tr.Timed)
 		document.Warnings = tr.Warnings
 		document.Without = tr.Without
 		if tr.Trial != nil {
@@ -575,7 +577,9 @@ type signature struct {
 	Expiration string `json:"expiration"`
 }
 
-func convert(from *trace.Step, timed bool) *step {
+// convert writes a step of the shown trace. raw is the same step before
+// trace.Shown, which the names --format dig asks again are written from.
+func convert(from, raw *trace.Step, timed bool) *step {
 	if from == nil {
 		return nil
 	}
@@ -584,7 +588,7 @@ func convert(from *trace.Step, timed bool) *step {
 		Zone:       from.Zone,
 		Kind:       string(from.Kind),
 		Server:     convertServer(from.Server),
-		Asked:      convertAsked(from.Asked),
+		Asked:      convertAsked(from.Asked, raw.Asked.Name),
 		Sent:       convertSent(from.Sent),
 		Proto:      from.Proto,
 		RTTMS:      milliseconds(from.RTT),
@@ -619,8 +623,8 @@ func convert(from *trace.Step, timed bool) *step {
 		to.StartMS = new(milliseconds(from.Start))
 	}
 	to.Records = convertRecords(from.Records)
-	for _, child := range from.Children {
-		to.Children = append(to.Children, convert(child, timed))
+	for i, child := range from.Children {
+		to.Children = append(to.Children, convert(child, raw.Children[i], timed))
 	}
 	return to
 }
@@ -818,11 +822,18 @@ func convertSent(from *trace.Sent) *sent {
 	return to
 }
 
-func convertAsked(from trace.Question) *asked {
+func convertAsked(from trace.Question, name string) *asked {
 	if from.Name == "" && from.Type == "" {
 		return nil
 	}
-	return &asked{Name: from.Name, Type: from.Type}
+	return &asked{Name: savedName(name), Type: from.Type}
+}
+
+// savedName is a name as the document keeps it: escaped as trace.Shown
+// escapes it, with a backslash the name really holds written \\, so that
+// octets can tell it from an escape Shown made.
+func savedName(name string) string {
+	return trace.Shown(strings.ReplaceAll(name, `\`, `\\`))
 }
 
 func convertServer(from trace.Server) *server {

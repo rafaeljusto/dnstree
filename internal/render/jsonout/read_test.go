@@ -809,3 +809,39 @@ func (b repeat) Read(p []byte) (int, error) {
 	}
 	return len(p), nil
 }
+
+// TestReadKeepsBackslashInNames covers a name that holds a backslash before
+// three digits: saved, it must not read back as the octet those digits name,
+// or --format dig from --from asks for another name.
+func TestReadKeepsBackslashInNames(t *testing.T) {
+	tests := map[string]string{
+		"a backslash before digits stays a backslash":    `a\001b.example.`,
+		"an octet that cannot be drawn stays that octet": "a\x01b.example.",
+		"a backslash at the end stays a backslash":       `a\`,
+		"two backslashes stay two":                       `a\\001.`,
+	}
+	for name, raw := range tests {
+		t.Run(name, func(t *testing.T) {
+			saved := &trace.Trace{
+				Question: trace.Question{Name: raw, Type: "A", Class: "IN"},
+				Root: &trace.Step{Zone: ".", Kind: trace.KindZone, Children: []*trace.Step{{
+					Zone: "example.", Kind: trace.KindAnswer, Asked: trace.Question{Name: raw, Type: "A"},
+				}}},
+			}
+			var file bytes.Buffer
+			if err := jsonout.Render(&file, saved); err != nil {
+				t.Fatalf("Render: %v", err)
+			}
+			read, err := jsonout.Read(&file)
+			if err != nil {
+				t.Fatalf("Read: %v", err)
+			}
+			if read.Question.Name != raw {
+				t.Errorf("question: got %q, want %q", read.Question.Name, raw)
+			}
+			if got := read.Root.Children[0].Asked.Name; got != raw {
+				t.Errorf("asked: got %q, want %q", got, raw)
+			}
+		})
+	}
+}

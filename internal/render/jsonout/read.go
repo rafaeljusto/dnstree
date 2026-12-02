@@ -869,8 +869,8 @@ func unescape(text string) string {
 	return b.String()
 }
 
-// octets undoes what trace.Shown did to a name before it was written: each
-// \DDD it wrote for an octet that cannot be drawn becomes that octet again, so
+// octets undoes savedName: each \DDD written for an octet that cannot be
+// drawn becomes that octet again, and \\ the backslash the name held, so
 // --format dig asks for the name the walk asked for. Every other renderer
 // escapes it back the same way. A \DDD of a printable octet is left alone,
 // since Shown never writes one.
@@ -880,6 +880,11 @@ func octets(name string) string {
 	}
 	var b strings.Builder
 	for i := 0; i < len(name); i++ {
+		if name[i] == '\\' && i+1 < len(name) && name[i+1] == '\\' {
+			b.WriteByte('\\')
+			i++
+			continue
+		}
 		if name[i] == '\\' && i+4 <= len(name) && strings.Trim(name[i+1:i+4], "0123456789") == "" {
 			if n, _ := strconv.Atoi(name[i+1 : i+4]); n <= 255 && (n < ' ' || n > '~') {
 				b.WriteByte(byte(n))
