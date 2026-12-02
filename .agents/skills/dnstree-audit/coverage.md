@@ -13,12 +13,15 @@ The ledger the `dnstree-audit` skill reads first and rewrites last.
 ## Open findings
 
 - Low, unverified: `TestMailDANE` once came back with the example.com MX set
-  bogus under `-race`; 460 runs after it, `-count=2` at `d0eefea`, `db990d4`,
-  `7eeec81`, `86bc3bd`, `ec3bc5c`, `ec1961c`, `8e20d4e` and `4d8e0a9`,
-  `-count=30` at `ec1961c` and `-count=200` after `85026aa`, were clean. Ruled
-  out: a key tag shared by two keys (every key with the tag is tried), the
-  inception (the codec backdates it 300 s), and ECDSA padding (the codec pads
-  r and s).
+  bogus ("the parent published a DS it did not sign") under `-race` while the
+  package was building. About 1,260 runs after it were clean, 800 of them
+  eight at a time with `-cpu=1` beside a `-race` build. Ruled out: a key tag
+  shared by two keys (every key with the tag is tried), the inception (the
+  codec backdates it 300 s), ECDSA padding (the codec pads r and s), a retry
+  without the DO bit (only FORMERR and NOTIMP drop EDNS0), and a request read
+  before `Unpack`. The one place a DS loses its RRSIG is fakens dropping a
+  signature the library would not make; that now fails the test with the
+  reason, and a failing `TestMailDANE` logs every hop's verdict.
 
 Fixed after `4d8e0a9`, before v2.21.0: the wget downgrade in the installer
 (it reads the hops; `--https-only` covers no redirect), a backslash in a
