@@ -168,6 +168,10 @@ cached, not a bug. Run it again.
 | serial | `$D $B --serial example.com` | exit 0, a `(SOA of example.com.: N)` per nameserver |
 | serial-glueless | `$D $B --serial zonetransfer.me SOA` | exit 0, a serial from both `nsztm1` and `nsztm2` |
 | try-ns | `$D $B --try-ns example.com=hera.ns.cloudflare.com@108.162.192.162 example.com` | exit 0, the referral marked `(replaced by --try-ns)`, the summary `as though delegated to hera.ns.cloudflare.com.` |
+| zone-file | `$D $B --zone-file db.example.com example.com`. `db.example.com` holds, with relative names and no `$ORIGIN`: the SOA `elliott.ns.cloudflare.com. dns.cloudflare.com.` (any serial) and both NS, at the TTLs the servers give, then `www A 192.0.2.1`, `nope-e2e-zz9 A 192.0.2.2` and `*.wild A 192.0.2.3` | exit 0, `example.com. from db.example.com, against its servers: 3 names, 4 questions; not asked: 1 wildcard`, SOA and NS `same`, `www.example.com. A  only in the file: A 192.0.2.1; only at the servers: …`, `nope-e2e-zz9.example.com. A  nxdomain at the servers`, then `2 the same, 2 differ · serials are not compared`. With `--format ascii`, the same and nothing above 127. With `$ORIGIN example.com.` in the file, the zone can be left out |
+| zone-file-expect | `zone-file` with `--expect same` | exit 4, `expected same, got 2 of 4 questions served otherwise than the file says` |
+| zone-file-bad | `$D --zone-file db.example.com`, then a file with no SOA, one with `$INCLUDE other.db`, and `nope.db` | exit 1 each, before any walk: `name the zone after --zone-file, or open the file with $ORIGIN`; `no SOA record, so it is not a zone`; `--zone-file reads only the file it is given, so copy what it includes into it`; `--zone-file nope.db: no such file or directory` |
+| zone-file-refuses | `zone-file` with `--format json`, then `--live`, then `--check-ns` | exit 1 each: `--zone-file prints a line to each question, which only tree and ascii write`; `--zone-file draws no tree, so it takes no --live`, and the same for `--check-ns` |
 | try-ns-lame | `$D $B --try-ns example.com=ns1.google.com example.com` | exit 2, the server looked up and drawn `REFUSED  lame` |
 | compare-ns | `$D $B --compare-ns example.com=hera.ns.cloudflare.com example.com` | exit 0, `example.com. A  same` and `1 the same, 0 differ`. Against `ns1.isc.org`, exit 2 and `the new servers answered none of them: they may not serve example.com. yet` |
 | repeat | `$D $B --repeat 3 --nsid example.com` | exit 0, a `repeat: … 3/3 answered … best … median … worst` line per hop, `@<NSID> N` where a server gives one, as in `@a.r.lon8.gblon-0 3`. `--repeat 0` is a plain walk |
@@ -282,6 +286,9 @@ format with `$D --color never --from ex.json --format F`. `--from` takes no
 | against-same | `$D --color never --from ex.json --against ex.json` | exit 0, `nothing differs` |
 | against-other | `$D $B --format json example.com AAAA > aaaa.json`, then `--from aaaa.json --against ex.json` | exit 1: not the same question |
 | from-offline | `$D --color never --debug --from ex.json` | exit 0 and an empty stderr: `--from` asks nothing. It refuses `--root`, so that cannot stand in for the network being down |
+| history | `$D $B --format json example.com` twice, a few seconds apart, into `hist/a.json` and `hist/b.json`, then `$D --color never --history hist example.com` | exit 0, the newest walk drawn as `--from` draws it, then `· 2 walks of example.com. A in hist from … UTC to … UTC, 0 changes`. With `--debug`, an empty stderr: it asks nothing |
+| history-skip | after `history`, add `hist/junk.json` holding `{}` and `hist/bad.json` holding `not json` | exit 0, the same summary, and one stderr line: `--history skipped what holds no walk it can read: bad.json: not a trace: …, and 1 more` |
+| history-bad | `--history hist example.com AAAA`, then `--history nope example.com`, then `--history hist example.com` with `--dnssec`, `--root 1.1.1.1` or `--format json` | exit 1 each: `--history hist holds no walk of example.com. AAAA`; `--history nope: no such file or directory`; `--history draws a walk already made, which --dnssec cannot change`, and the same for `--root`; `json is read by a program, …` |
 
 ## script
 
