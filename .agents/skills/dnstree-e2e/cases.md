@@ -47,11 +47,11 @@ These need no network: every one exits before a query goes out.
 | bad-color | `$D --color sometimes example.com` | exit 1 |
 | bad-timeout | `$D --timeout -1s example.com` | exit 1 |
 | bad-subnet | `$D --subnet nonsense example.com` | exit 1 |
-| udp-tcp | `$D --transport udp --transport tcp example.com` | exit 1: both cannot carry the queries |
+| udp-tcp | `$D --udp --tcp example.com`, then `--transport dot --tcp` | exit 1, `--transport udp and tcp cannot both carry the queries`, each naming its pair. `--transport udp --transport tcp` is no error: the last wins, so the command line can override the file of defaults |
 | transport-unknown | `$D --transport doq example.com` | exit 1: not a transport |
-| transport-alias | `$D --no-asn --no-compare --transport tcp example.com` | exit 0: the older name still carries the walk over tcp |
+| transport-alias | `$D --no-asn --no-compare --tcp example.com` | exit 0: the older name still carries the walk over tcp |
 | four-six | `$D -4 -6 example.com` | exit 1 |
-| dot-doh | `$D --transport dot --transport doh example.com` | exit 1 |
+| dot-doh | `$D --dot --doh example.com`, then `--transport dot --doh` | exit 1, `--transport dot and doh cannot both carry the queries` |
 | check-ds-alone | `$D --check-ds example.com` | exit 1: it needs `--dnssec` |
 | ddr-no-compare | `$D --ddr --no-compare example.com` | exit 1 |
 | pcap-tls | `$D --transport dot --pcap x.pcap example.com`, then `--transport doh` | exit 1: TLS cannot be written as plain DNS. No `x.pcap` is left behind |
@@ -63,7 +63,7 @@ These need no network: every one exits before a query goes out.
 | from-name | `$D --from ex.json example.com` | exit 1: no name to resolve |
 | from-shape | `$D --from ex.json --no-asn` | exit 1: a walk already made cannot be changed |
 | from-junk | `$D --from README.md` | exit 1, `--from README.md: not a trace: …`, no package name |
-| repeat-bad | `$D --repeat 101 example.com`, then `x` and `-1` | exit 1 each, `is not a number of repeats; the most is 100`. `--from ex.json --repeat 2` and `--replay x.pcap --repeat 2 example.com` exit 1 too |
+| repeat-bad | `$D --repeat 101 example.com`, then `x` and `-1` | exit 1 each: `is not a number of repeats; the most is 100` for 101 and -1, `--repeat "x" is not a number` for x. `--from ex.json --repeat 2` and `--replay x.pcap --repeat 2 example.com` exit 1 too |
 | compare-ns-bad | `$D --compare-ns nonsense example.com` | exit 1, `is not ZONE=SERVER`. With `--try-ns`, `--format json`, `--expect secure`, or `--names` holding a name outside the zone, exit 1 each |
 | names-expect | `$D --names list --expect secure` | exit 1 |
 | names-missing | `$D --names nope.txt` | exit 1, `--names nope.txt: no such file or directory`. `--from`, `--against`, `--tls-ca` (with `--transport dot`, or it says only `--transport dot` and `doh` use TLS), `--trust-anchors` and `--config` the same, each naming its flag |
@@ -170,7 +170,7 @@ cached, not a bug. Run it again.
 | try-ns | `$D $B --try-ns example.com=hera.ns.cloudflare.com@108.162.192.162 example.com` | exit 0, the referral marked `(replaced by --try-ns)`, the summary `as though delegated to hera.ns.cloudflare.com.` |
 | try-ns-lame | `$D $B --try-ns example.com=ns1.google.com example.com` | exit 2, the server looked up and drawn `REFUSED  lame` |
 | compare-ns | `$D $B --compare-ns example.com=hera.ns.cloudflare.com example.com` | exit 0, `example.com. A  same` and `1 the same, 0 differ`. Against `ns1.isc.org`, exit 2 and `the new servers answered none of them: they may not serve example.com. yet` |
-| repeat | `$D $B --repeat 3 --nsid example.com` | exit 0, a `repeat: … 3/3 answered … best … median … worst` line per hop, `@instance N` where a server gives NSID. `--repeat 0` is a plain walk |
+| repeat | `$D $B --repeat 3 --nsid example.com` | exit 0, a `repeat: … 3/3 answered … best … median … worst` line per hop, `@<NSID> N` where a server gives one, as in `@a.r.lon8.gblon-0 3`. `--repeat 0` is a plain walk |
 | try-ds | `$D $B --dnssec --try-ds "example.com=$(dig +short DS example.com \| head -1)" www.example.com` | exit 0, the referral to example.com. marked `(DS replaced by --try-ds)`, the summary `as though the parent held the DS --try-ds gave`, `--explain` saying the parent can be given it |
 | try-ds-wrong-key | `$D $B --dnssec --explain --try-ds "example.com=<the DS of a key of flags 256>" www.example.com` | exit 3, bogus at example.com. with `which signs the zone's data, not its keys; give the parent the DS of key N`, N being the key `dig +short DS example.com` names |
 | try-ds-refused | `$D --try-ds "example.com=2371 13 2 $(printf 'C9%.0s' {1..32})" example.com`, then `$D --dnssec --try-ds 'example.com=2371 13 2 C988' example.com` | exit 1 both: the first `--try-ds tries a DS, which only --dnssec checks`, the second `"C988" is 2 octets, and digest type 2 makes 32`. A digest cut short is refused while flags are read, before the check for `--dnssec` |
@@ -215,7 +215,7 @@ cached, not a bug. Run it again.
 | mail-unchecked | `$D $B --mail freebsd.org` | exit 0, every host `unchecked`, and `mail: dane not checked: add --dnssec` |
 | mail-reports | `$D $B --mail --dnssec paypal.com` | exit 0, `mail: dmarc reports to rua.agari.com. accepted, vali.email. accepted` |
 | mail-reports-refused | `$D $B --mail --dnssec facebook.com` | exit 0, `mail: dmarc reports to dmarc.facebookmail.com. refused` and a warning ending `or take the address out of rua`; the exit code is left alone |
-| tlsa-alone | `$D $B --tlsa freebsd.org`, then with `--mail` alone | exit 1, `--tlsa checks the certificates of the hosts --mail finds and --dnssec proves` |
+| tlsa-alone | `$D $B --tlsa freebsd.org`, then with `--mail` alone, then `--srv` alone | exit 1, `--tlsa checks the certificates of the hosts --mail or --srv finds and --dnssec proves` |
 | tlsa | `$D $B --mail --dnssec --tlsa freebsd.org` | exit 0, `mail:     <address> match: 3 1 1 … matches CN=mx1.freebsd.org`. Where port 25 is blocked, one line saying so, never a mismatch |
 | dkim-alone | `$D $B --dkim google github.com` | exit 1, `--dkim checks keys beside the mail records --mail reads` |
 | dkim | `$D $B --mail --dkim google github.com` | exit 0, `mail: dkim google._domainkey.github.com. rsa 2048 bits` |
