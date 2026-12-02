@@ -142,7 +142,7 @@ page is generated, so don't ask for it.
 When the code is trusted, or the user has agreed:
 
 ```bash
-make check                      # what CI runs, less hadolint, the packaging dry run and the images
+make check                      # what CI runs, less hadolint, shellcheck, the packaging and the images
 
 go test -race -count=2 ./...    # when concurrency or fakens changed
 make goldens && git diff --stat # goldens stay put?

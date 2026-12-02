@@ -66,7 +66,7 @@ These need no network: every one exits before a query goes out.
 | repeat-bad | `$D --repeat 101 example.com`, then `x` and `-1` | exit 1 each, `is not a number of repeats; the most is 100`. `--from ex.json --repeat 2` and `--replay x.pcap --repeat 2 example.com` exit 1 too |
 | compare-ns-bad | `$D --compare-ns nonsense example.com` | exit 1, `is not ZONE=SERVER`. With `--try-ns`, `--format json`, `--expect secure`, or `--names` holding a name outside the zone, exit 1 each |
 | names-expect | `$D --names list --expect secure` | exit 1 |
-| names-missing | `$D --names nope.txt` | exit 1, `--names nope.txt: no such file or directory`. `--from`, `--against`, `--tls-ca` (with `--transport dot`, or it says only `--dot` and `--doh` use TLS), `--trust-anchors` and `--config` the same, each naming its flag |
+| names-missing | `$D --names nope.txt` | exit 1, `--names nope.txt: no such file or directory`. `--from`, `--against`, `--tls-ca` (with `--transport dot`, or it says only `--transport dot` and `doh` use TLS), `--trust-anchors` and `--config` the same, each naming its flag |
 | hints-missing | `$D --root-hints nope.txt example.com` | exit 1, same |
 | web-addr | `$D --format web --web-addr nonsense example.com` | exit 1 before any walk, `--web-addr "nonsense" is not a host and port` |
 | report-alone | `$D --report example.com` | exit 1: it needs `--dnssec` |
