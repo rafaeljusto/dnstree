@@ -695,6 +695,23 @@ func format(steps []*trace.Step) string {
 	return out
 }
 
+// verdicts is every hop with what it asked, over what, and what DNSSEC made of
+// it: what a test that fails once in a long while has to leave behind.
+func verdicts(tr *trace.Trace) string {
+	var b strings.Builder
+	for step := range tr.Steps() {
+		b.WriteString("\n\t" + step.Zone + " " + string(step.Kind) + " " + step.Asked.Name + " " + step.Asked.Type +
+			" over " + step.Proto + " " + step.Rcode + " " + step.Err)
+		if step.DNSSEC != nil {
+			b.WriteString(" [" + string(step.DNSSEC.State) + ": " + step.DNSSEC.Reason + "]")
+		}
+		if len(step.Notes) > 0 {
+			b.WriteString(" (" + strings.Join(step.Notes, "; ") + ")")
+		}
+	}
+	return b.String()
+}
+
 // TestResolveOnItsOwnClock covers a walk timed by a clock of the run's own, the
 // way a replay is: the walk starts where that clock stood, a later walk of the
 // run later than the first, and its hops and its length are counted from there.

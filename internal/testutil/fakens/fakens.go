@@ -335,6 +335,11 @@ func New(tb testing.TB, cfg Config) *Server {
 	}
 	if cfg.DNSSEC {
 		server.signer = newSigner(tb, server.origin, cfg.Behaviour)
+		tb.Cleanup(func() {
+			if err := server.signer.failure(); err != nil {
+				tb.Errorf("fakens: %s sent a reply unsigned: %v", server.origin, err)
+			}
+		})
 	}
 	if cfg.Declared != "" {
 		declared, err := netip.ParseAddr(cfg.Declared)

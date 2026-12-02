@@ -227,6 +227,13 @@ _25._tcp.relay IN TLSA 3 1 1 ` + tlsaData,
 			if err != nil {
 				t.Fatalf("Resolve: %v", err)
 			}
+			// It once failed under load and not again in over a thousand
+			// runs, so a failure leaves every hop behind.
+			t.Cleanup(func() {
+				if t.Failed() {
+					t.Log(verdicts(tr))
+				}
+			})
 			m := tr.Mail
 			if m == nil {
 				t.Fatal("got no mail path, want one")

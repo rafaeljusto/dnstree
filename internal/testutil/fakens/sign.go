@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"codeberg.org/miekg/dns"
+	"codeberg.org/miekg/dns/dnsutil"
 
 	"github.com/rafaeljusto/dnstree/v2/internal/roothints"
 )
@@ -53,6 +54,18 @@ type signer struct {
 	// left and life are how long a signature runs from now and how long it
 	// was made to last; a zero left leaves both to the library.
 	left, life time.Duration
+
+	// failed is the first set the library would not sign. The reply goes out
+	// without that signature, which a walk reads as bogus, so the test that
+	// set the server up is failed with the reason instead of left to guess.
+	failed error
+}
+
+// failure is the first signing that failed, nil where none has.
+func (s *signer) failure() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.failed
 }
 
 func newSigner(tb testing.TB, zone string, behaviour Behaviour) *signer {
@@ -234,6 +247,10 @@ func (s *signer) sign(rrset []dns.RR, key *dns.DNSKEY, private crypto.Signer, sp
 		signature.Expiration = uint32(expiration.Unix())
 	}
 	if err := signature.Sign(private, copies, &dns.SignOption{}); err != nil {
+		if s.failed == nil {
+			s.failed = fmt.Errorf("signing %s %s with key %d: %w",
+				rrset[0].Header().Name, dnsutil.TypeToString(dns.RRToType(rrset[0])), key.KeyTag(), err)
+		}
 		return nil
 	}
 	if spoil {
