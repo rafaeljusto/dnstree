@@ -124,8 +124,11 @@ grades the answers; it spends API credit, so it runs only when dispatched.
 
 [`docs/install.sh`](../docs/install.sh) is served by the pages workflow at
 `https://rafaeljusto.github.io/dnstree/install.sh`, so a change reaches users
-when it is merged, not when it is released. It reads the release files by the
-names above, and uses `checksums.txt` as the list of what a release carries.
+when it is merged, not when it is released. It reads the release files by
+name (`dnstree_X.Y.Z_<arch>.deb`, `dnstree-X.Y.Z-1.<arch>.rpm`,
+`dnstree_X.Y.Z_<arch>.apk`, `dnstree.rb` and `dnstree_vX.Y.Z_<os>_<arch>.tar.gz`
+or `.zip`; see `asset_name` in the script), and uses `checksums.txt` as the
+list of what a release carries.
 Rename an asset and the script falls back to the plain binary.
 
 Homebrew no longer installs a formula from a file outside a tap, so the script
