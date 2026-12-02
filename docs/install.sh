@@ -131,7 +131,14 @@ http_get() {
 	if has curl; then
 		curl -sSfL --retry 3 --proto '=https' --proto-redir '=https' -o "$2" "$1"
 	elif has wget; then
-		wget -q -O "$2" "$1"
+		# wget follows a redirect to plain http, and --https-only does not stop
+		# it outside recursive mode, so the hops it took are read afterwards
+		# and the file is dropped, with status 3, if one went there.
+		hops=$(wget -S -O "$2" "$1" 2>&1) || return
+		if printf '%s\n' "$hops" | grep -qi '^ *location: *http:'; then
+			rm -f "$2"
+			return 3
+		fi
 	else
 		die "this needs curl or wget: install one, and run it again"
 	fi
@@ -184,8 +191,10 @@ fetch() {
 	name=$1
 	step 📥 "downloading $name"
 	[ -z "$DRY_RUN" ] || return 0
-	http_get "$GITHUB/releases/download/$TAG/$name" "$TMP/$name" ||
+	http_get "$GITHUB/releases/download/$TAG/$name" "$TMP/$name" || {
+		[ $? -ne 3 ] || die "$name was redirected to plain http, so nothing was installed: run it again with curl"
 		die "could not download $name: check the network, and run it again"
+	}
 	want=$(want_sum "$name")
 	got=$(sha256 "$TMP/$name")
 	[ "$got" = "$want" ] ||
@@ -611,8 +620,10 @@ main() {
 	detect_installed
 	choose_method
 
-	http_get "$GITHUB/releases/download/$TAG/checksums.txt" "$TMP/checksums.txt" 2>/dev/null ||
+	http_get "$GITHUB/releases/download/$TAG/checksums.txt" "$TMP/checksums.txt" 2>/dev/null || {
+		[ $? -ne 3 ] || die "checksums.txt was redirected to plain http, so nothing was installed: run it again with curl"
 		die "found no release $TAG: see $GITHUB/releases for the ones there are"
+	}
 
 	# An old release, or this machine, may lack the package the system would
 	# prefer; a plain binary is in every release.
