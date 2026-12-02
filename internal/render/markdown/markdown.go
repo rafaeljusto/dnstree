@@ -52,7 +52,7 @@ func Render(w io.Writer, tr *trace.Trace, findings []explain.Finding) error {
 	if len(findings) > 0 {
 		_, _ = out.WriteString("\n**what happened**\n\n")
 		for _, finding := range findings {
-			fmt.Fprintf(out, "- %s%s\n", level(finding.Level), escape(finding.Text))
+			fmt.Fprintf(out, "- %s%s\n", level(finding.Level), prose(finding.Text))
 		}
 	}
 
@@ -209,6 +209,63 @@ func escape(text string) string {
 		b.WriteRune(r)
 	}
 	return b.String()
+}
+
+// prose is a finding as the report writes it. Escaping keeps a name from
+// opening a link or a tag, but GitHub also reads plain text: www. and a
+// scheme become links, an @ a mention, a # or GH-1 a reference, and a commit
+// hash a link to it. A word that would become one goes in a code span, which
+// GitHub leaves alone; the rest is escaped as it was.
+func prose(text string) string {
+	var b, plain strings.Builder
+	flush := func() {
+		b.WriteString(escape(plain.String()))
+		plain.Reset()
+	}
+	for i, word := range strings.Split(text, " ") {
+		if i > 0 {
+			plain.WriteByte(' ')
+		}
+		lead := len(word) - len(strings.TrimLeft(word, wordEdge))
+		core := strings.TrimRight(word[lead:], wordEdge)
+		if !linkable(core) {
+			plain.WriteString(word)
+			continue
+		}
+		plain.WriteString(word[:lead])
+		flush()
+		b.WriteString(code(core))
+		plain.WriteString(word[lead+len(core):])
+	}
+	flush()
+	return b.String()
+}
+
+// wordEdge is the punctuation a word of prose can sit between, kept out of
+// its code span.
+const wordEdge = "\"'(),;:"
+
+// linkable reports whether GitHub would make a link, a mention or a reference
+// of a word in plain text.
+func linkable(word string) bool {
+	lower := strings.ToLower(strings.TrimRight(word, "."))
+	if strings.Contains(lower, "://") || strings.Contains(lower, "www.") {
+		return true
+	}
+	for i := range len(lower) - 1 {
+		if (lower[i] == '@' || lower[i] == '#') && isAlnum(lower[i+1]) {
+			return true
+		}
+	}
+	if number, ok := strings.CutPrefix(lower, "gh-"); ok && number != "" && strings.Trim(number, "0123456789") == "" {
+		return true
+	}
+	hash := len(lower) >= 7 && strings.Trim(lower, "0123456789abcdef") == ""
+	return hash && strings.ContainsAny(lower, "0123456789") && strings.ContainsAny(lower, "abcdef")
+}
+
+func isAlnum(c byte) bool {
+	return c >= '0' && c <= '9' || c >= 'a' && c <= 'z'
 }
 
 // code is text as a code span, delimited by more backticks than it holds in a

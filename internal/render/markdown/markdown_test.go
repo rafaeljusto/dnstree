@@ -79,6 +79,7 @@ func TestRenderEscapes(t *testing.T) {
 		{Level: explain.Warn, Text: "# not a heading"},
 		{Text: "1. not a list"},
 		{Text: "*not* _emphasis_ & [no](link) <b>"},
+		{Text: "@octocat at www.evil.example, #1, GH-12 (deadbeef1) and http://x.example: # alone"},
 	}
 
 	var got bytes.Buffer
@@ -92,6 +93,7 @@ func TestRenderEscapes(t *testing.T) {
 		`- ⚠ \# not a heading`,
 		`- 1\. not a list`,
 		`- \*not\* \_emphasis\_ \& \[no\](link) \<b\>`,
+		"- `@octocat` at `www.evil.example`, `#1`, `GH-12` (`deadbeef1`) and `http://x.example`: # alone",
 		// A code span is the one place GitHub neither links nor mentions.
 		"| 192.0.2.53 | differs: `\"x\\124y [a](http://b) <img> www.evil.example @octocat #1\"` |",
 	} {
