@@ -12,36 +12,20 @@ The ledger the `dnstree-audit` skill reads first and rewrites last.
 
 ## Open findings
 
-- Low: `octets` reads a `\DDD` in a saved name as an octet, but `Shown`
-  leaves a backslash the name really holds, so a walk that asked
-  `a\001b.example.` (a literal backslash) is printed by `--format dig` from
-  `--from` as asking for an 0x01 octet
-  ([read.go:866](../../../internal/render/jsonout/read.go#L866),
-  [shown.go:14](../../../internal/trace/shown.go#L14)).
-- Low: names, CAA issuer values, SPF names, the report agent, MX hosts in the
-  `--tlsa` finding, the `--serial` servers, resolver operators, DKIM
-  selectors, the software a server says it runs, the names a PTR set gives,
-  the DMARC report hosts, SRV targets, the zone and servers in the listing
-  notes, the RESINFO target, and now the glueless zone and its via name
-  (`--deps`) and the refused SRV targets in the markdown report's finding
-  sentences are open to GitHub's autolinks, `@mentions` and `#refs`; fixing
-  it means marking them apart from the prose explain writes
-  ([markdown.go:55](../../../internal/render/markdown/markdown.go#L55)).
-- Low: `ReadZoneFile` holds each NS owner against every cut, and each
-  record against every cut, so `--zone-file` is quadratic in the cuts; one
-  `$GENERATE` line of 132 bytes makes 20,000 cuts and 17 s before the first
-  query, and two lines make 131,075 questions. Keep the cuts in a set and
-  look only at the name's ancestors
-  ([zonefile.go:84](../../../internal/resolver/zonefile.go#L84),
-  [zonefile.go:134](../../../internal/resolver/zonefile.go#L134)).
 - Low, unverified: `TestMailDANE` once came back with the example.com MX set
-  bogus under `-race`; 260 runs after it, `-count=2` at `d0eefea`, `db990d4`,
-  `7eeec81`, `86bc3bd`, `ec3bc5c`, `ec1961c`, `8e20d4e` and `4d8e0a9`, and
-  `-count=30` at `ec1961c`, were clean.
-- Low: the installer's wget path follows redirects to plain http, where curl
-  is held to https by `--proto-redir`; checksums.txt comes the same way, so
-  it is no check against a downgrade. Pass `--https-only` to wget
-  ([install.sh:134](../../../docs/install.sh#L134)).
+  bogus under `-race`; 460 runs after it, `-count=2` at `d0eefea`, `db990d4`,
+  `7eeec81`, `86bc3bd`, `ec3bc5c`, `ec1961c`, `8e20d4e` and `4d8e0a9`,
+  `-count=30` at `ec1961c` and `-count=200` after `85026aa`, were clean. Ruled
+  out: a key tag shared by two keys (every key with the tag is tried), the
+  inception (the codec backdates it 300 s), and ECDSA padding (the codec pads
+  r and s).
+
+Fixed after `4d8e0a9`, before v2.21.0: the wget downgrade in the installer
+(it reads the hops; `--https-only` covers no redirect), a backslash in a
+saved question or asked name (`savedName` writes it `\\`), `--zone-file`
+quadratic in its cuts (a set, and only the name's ancestors), and GitHub
+links in the markdown findings (`prose` sets a linkable word in a code span,
+held by `FuzzProse`).
 
 ## Checked and sound
 
