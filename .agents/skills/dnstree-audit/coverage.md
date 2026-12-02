@@ -240,7 +240,7 @@ The ledger the `dnstree-audit` skill reads first and rewrites last.
   result enum and server; SPF reaches the exit code only by `--expect spf:ok`.
 - SPF runs on its own transports and checker, joins the trace after the walk
   through a buffered channel, sits in `apart`, and never reaches dnstree-web.
-- `--pcap`: writes only the named file, refuses `--dot`, `--doh`, `-`,
+- `--pcap`: writes only the named file, refuses `--transport dot`, `--transport doh`, `-`,
   `--from` and `--watch`, not settable from the file; UDP and IPv4 lengths
   drop rather than wrap, TCP segments stay under 1480; `Record` is under a
   mutex; never reaches dnstree-web.

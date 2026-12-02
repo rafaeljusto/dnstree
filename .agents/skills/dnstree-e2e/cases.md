@@ -149,7 +149,7 @@ cached, not a bug. Run it again.
 | doh | `$D $B --transport doh --root one.one.one.one@1.1.1.1 example.com` | exit 0 |
 | tls-ca | `$D $B --transport dot --root one.one.one.one@1.1.1.1 --tls-ca /etc/ssl/cert.pem example.com` | exit 0 (use the system bundle of the platform) |
 | tls-insecure | `$D $B --transport dot --root 1.1.1.1 --tls-insecure example.com` | exit 0 |
-| dot-no-name | `$D $B --transport dot --root 1.1.1.1 example.com` | exit 0: a server given only by address has its certificate checked against the address, which 1.1.1.1's names. `--doh` the same |
+| dot-no-name | `$D $B --transport dot --root 1.1.1.1 example.com` | exit 0: a server given only by address has its certificate checked against the address, which 1.1.1.1's names. `--transport doh` the same |
 | fallback | `$D $B --transport dot --fallback --timeout 1s example.com` | exit 0: plain DNS picks up the hops DoT could not. Expect it to be slow |
 | pcap | `$D $B --pcap w.pcap example.com`, then `tcpdump -nn -r w.pcap` | exit 0; one query from `192.0.2.1` and one answer per hop the tree drew, the answer last |
 | pcap-tcp | `$D $B --transport tcp --dnssec --pcap t.pcap example.com`, then `tcpdump -nn -vv -r t.pcap` | exit 0; each query its own connection, `[S]`, `[S.]`, `[.]`, `[P.]`; no checksum tcpdump calls bad |
