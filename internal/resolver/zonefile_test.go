@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/rafaeljusto/dnstree/v2/internal/resolver"
 )
@@ -92,6 +93,13 @@ func TestReadZoneFile(t *testing.T) {
 			want:      []string{"example.com. SOA: example.com. 3600 SOA ns1.example.com. hostmaster.example.com. 1 7200 3600 1209600 300"},
 			unaskable: 1,
 		},
+		"an NS set above the zone delegates none of it": {
+			origin: "example.com", text: soa + "com. NS ns.com.\nwww A 192.0.2.1\n",
+			want: []string{
+				"example.com. SOA: example.com. 3600 SOA ns1.example.com. hostmaster.example.com. 1 7200 3600 1209600 300",
+				"www.example.com. A: www.example.com. 3600 A 192.0.2.1",
+			},
+		},
 		"a record out of the zone is skipped": {
 			origin: "example.com", text: soa + "www.example.net. A 192.0.2.1\n",
 			want: []string{"example.com. SOA: example.com. 3600 SOA ns1.example.com. hostmaster.example.com. 1 7200 3600 1209600 300"},
@@ -146,6 +154,26 @@ func TestReadZoneFile(t *testing.T) {
 					file.Zone, file.Wildcards, file.Escaped, file.Unaskable, c.wildcards, c.escaped, c.unaskable)
 			}
 		})
+	}
+}
+
+// TestReadZoneFileManyCuts covers a file that makes thousands of cuts from two
+// lines: each record is held against the names above it, not against every
+// cut, so it is read in a moment rather than in seconds.
+func TestReadZoneFileManyCuts(t *testing.T) {
+	const cuts = 20000
+	text := "@ 3600 IN SOA ns1 hostmaster 1 7200 3600 1209600 300\n" +
+		"$GENERATE 1-20000 c$ NS ns.c$\n$GENERATE 1-20000 ns.c$ A 192.0.2.1\n"
+	start := time.Now()
+	file, err := resolver.ReadZoneFile(strings.NewReader(text), "example.com", "db.example")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if took := time.Since(start); took > 5*time.Second {
+		t.Errorf("took %s to read %d cuts", took, cuts)
+	}
+	if got := len(file.Questions); got != cuts+1 {
+		t.Errorf("got %d questions, want the SOA and an NS set for each of %d cuts, and no glue", got, cuts)
 	}
 }
 

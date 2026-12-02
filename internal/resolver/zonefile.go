@@ -3,7 +3,6 @@ package resolver
 import (
 	"fmt"
 	"io"
-	"slices"
 	"strings"
 
 	"codeberg.org/miekg/dns"
@@ -80,10 +79,10 @@ func ReadZoneFile(r io.Reader, origin, path string) (*ZoneFile, error) {
 
 	// A cut is a name below the apex with NS records: below it the zone has
 	// only glue, and at it only the delegation and its DS.
-	var cuts []string
+	cuts := map[string]bool{}
 	for _, rr := range all {
-		if name := dnsutil.Canonical(rr.Header().Name); dns.RRToType(rr) == dns.TypeNS && name != zone && !slices.Contains(cuts, name) {
-			cuts = append(cuts, name)
+		if name := dnsutil.Canonical(rr.Header().Name); dns.RRToType(rr) == dns.TypeNS && name != zone {
+			cuts[name] = true
 		}
 	}
 
@@ -93,7 +92,7 @@ func ReadZoneFile(r io.Reader, origin, path string) (*ZoneFile, error) {
 	wildcards, escaped, unaskable := map[string]bool{}, map[string]bool{}, map[[2]string]bool{}
 	for _, rr := range all {
 		name, rrtype := dnsutil.Canonical(rr.Header().Name), dns.RRToType(rr)
-		if unasked[rrtype] || !dnsutil.IsBelow(zone, name) || delegated(cuts, name, rrtype) {
+		if unasked[rrtype] || !dnsutil.IsBelow(zone, name) || delegated(cuts, zone, name, rrtype) {
 			continue
 		}
 		switch {
@@ -127,15 +126,20 @@ func ReadZoneFile(r io.Reader, origin, path string) (*ZoneFile, error) {
 	return file, nil
 }
 
-// delegated reports whether a record belongs to a zone delegated from this
-// one. Every cut is held against it: one cut can sit below another, and its NS
-// set is then the child's, not this zone's.
-func delegated(cuts []string, name string, rrtype uint16) bool {
-	for _, at := range cuts {
-		if !dnsutil.IsBelow(at, name) || name == at && (rrtype == dns.TypeNS || rrtype == dns.TypeDS) {
-			continue
+// delegated reports whether a record of name, which is below zone, belongs to
+// a zone delegated from it. Only the names from name up to the apex can be its
+// cut, so a file of many cuts is read in time linear in it. A cut can sit below
+// another, and its NS set is then the child's, not this zone's.
+func delegated(cuts map[string]bool, zone, name string, rrtype uint16) bool {
+	for at := name; at != zone; {
+		if cuts[at] && (at != name || rrtype != dns.TypeNS && rrtype != dns.TypeDS) {
+			return true
 		}
-		return true
+		next, end := dnsutil.Next(at, 0)
+		if end {
+			return false
+		}
+		at = at[next:]
 	}
 	return false
 }
