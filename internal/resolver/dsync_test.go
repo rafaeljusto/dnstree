@@ -111,7 +111,7 @@ _dsync IN DSYNC CDS NOTIFY 5360 notify`,
 		},
 		"records a notifier passes over": {
 			dsync: `
-_dsync IN DSYNC CDS   0      5359 notify
+_dsync IN DSYNC \# 17 003B 00 14EF 066e6f74696679 03636f6d 00 ; CDS 0 5359 notify: the parser takes no scheme but NOTIFY
 _dsync IN DSYNC CSYNC NOTIFY 0    notify
 _dsync IN DSYNC TXT   NOTIFY 53   notify`,
 			dnssec:    true,

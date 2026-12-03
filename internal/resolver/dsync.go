@@ -6,9 +6,11 @@ import (
 	"net/netip"
 	"slices"
 	"strconv"
+	"strings"
 
 	"codeberg.org/miekg/dns"
 	"codeberg.org/miekg/dns/dnsutil"
+	"codeberg.org/miekg/dns/rdata"
 
 	"github.com/rafaeljusto/dnstree/v2/internal/trace"
 )
@@ -109,11 +111,7 @@ func dsyncEndpoints(records []trace.RR, owner string) []trace.DSYNCEndpoint {
 		if record.Type != "DSYNC" || !dns.EqualName(record.Name, owner) {
 			continue
 		}
-		rr, err := dns.New(". IN DSYNC " + record.Data)
-		if err != nil {
-			continue
-		}
-		found, ok := rr.(*dns.DSYNC)
+		found, ok := parseDSYNC(record.Data)
 		if !ok {
 			continue
 		}
@@ -150,6 +148,30 @@ func dsyncEndpoints(records []trace.RR, owner string) []trace.DSYNCEndpoint {
 		}
 	}
 	return endpoints
+}
+
+// parseDSYNC reads the text the codec writes for a DSYNC. Its zone parser
+// refuses every scheme but NOTIFY, and the others still have to be shown.
+func parseDSYNC(data string) (rdata.DSYNC, bool) {
+	fields := strings.SplitN(data, " ", 4)
+	if len(fields) != 4 {
+		return rdata.DSYNC{}, false
+	}
+	rrtype, err := dnsutil.StringToType(fields[0])
+	if err != nil {
+		return rdata.DSYNC{}, false
+	}
+	scheme := uint64(dsyncNotify)
+	if !strings.EqualFold(fields[1], "NOTIFY") {
+		if scheme, err = strconv.ParseUint(fields[1], 10, 8); err != nil {
+			return rdata.DSYNC{}, false
+		}
+	}
+	port, err := strconv.ParseUint(fields[2], 10, 16)
+	if err != nil {
+		return rdata.DSYNC{}, false
+	}
+	return rdata.DSYNC{Type: rrtype, Scheme: uint8(scheme), Port: uint16(port), Target: fields[3]}, true
 }
 
 // dsyncTargets looks up the addresses of every host the endpoints a notifier
