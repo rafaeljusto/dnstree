@@ -65,7 +65,7 @@ func TestRecorded(t *testing.T) {
 			if ex.Proto != carrier.Proto() || ex.Server != server.Addr {
 				t.Errorf("got %s to %s, want %s to %s", ex.Proto, ex.Server, carrier.Proto(), server.Addr)
 			}
-			sent := &dns.Msg{Data: ex.Query}
+			sent := transport.Framed(ex.Query)
 			if err := sent.Unpack(); err != nil {
 				t.Fatalf("the recorded query does not read as DNS: %v", err)
 			}
@@ -74,8 +74,8 @@ func TestRecorded(t *testing.T) {
 			}
 			// A datagram keeps the buffer it was sent from, so it is what went
 			// out, byte for byte.
-			if carrier.Proto() == transport.ProtoUDP && !bytes.Equal(ex.Query, req.Data) {
-				t.Errorf("got query % x recorded, want the % x sent", ex.Query, req.Data)
+			if carrier.Proto() == transport.ProtoUDP && !bytes.Equal(ex.Query, transport.Wire(req)) {
+				t.Errorf("got query % x recorded, want the % x sent", ex.Query, transport.Wire(req))
 			}
 
 			if !test.answered {
@@ -84,7 +84,7 @@ func TestRecorded(t *testing.T) {
 				}
 				return
 			}
-			got := &dns.Msg{Data: ex.Answer}
+			got := transport.Framed(ex.Answer)
 			if err := got.Unpack(); err != nil {
 				t.Fatalf("the recorded answer does not read as DNS: %v", err)
 			}

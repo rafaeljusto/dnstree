@@ -9,6 +9,7 @@ import (
 	"codeberg.org/miekg/dns/dnsutil"
 
 	"github.com/rafaeljusto/dnstree/v2/internal/trace"
+	"github.com/rafaeljusto/dnstree/v2/internal/transport"
 )
 
 // ednsFlag and ednsOption are what RFC 8906 sends as the flag and the option
@@ -241,7 +242,7 @@ func (r *run) askEDNS(ctx context.Context, zone string, server trace.Server, kin
 	if resp.Rcode == dns.RcodeBadVers {
 		step.Rcode = "BADVERS" // the library names 16 after TSIG's BADSIG
 	}
-	step.Size = len(resp.Data)
+	step.Size = len(transport.Wire(resp))
 	step.Flags = trace.Flags{AA: resp.Authoritative, EDNS: resp.UDPSize > 0}
 	step.EDNS.State, step.EDNS.Fault = trace.EDNSOK, ednsFault(resp, zone, qname, kind)
 	if step.EDNS.Fault == "" {

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net"
 	"net/netip"
+	"slices"
 	"time"
 
 	"codeberg.org/miekg/dns"
@@ -38,7 +39,7 @@ func (r *recorded) Exchange(ctx context.Context, req *dns.Msg, server netip.Addr
 	if err := req.Pack(); err != nil {
 		return r.inner.Exchange(ctx, req, server, name)
 	}
-	query := append([]byte(nil), req.Data...)
+	query := slices.Clone(Wire(req))
 
 	sent := time.Now()
 	resp, rtt, err := r.inner.Exchange(ctx, req, server, name)
@@ -47,7 +48,7 @@ func (r *recorded) Exchange(ctx context.Context, req *dns.Msg, server netip.Addr
 	}
 	exchange := capture.Exchange{Proto: r.inner.Proto(), Server: server, Sent: sent, Took: rtt, Query: query}
 	if resp != nil {
-		exchange.Answer = append([]byte(nil), resp.Data...)
+		exchange.Answer = slices.Clone(Wire(resp))
 	}
 	r.record(exchange)
 	return resp, rtt, err

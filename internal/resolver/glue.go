@@ -169,7 +169,7 @@ func (r *run) checkClipped(ctx context.Context, check, referred *trace.Step, del
 		return
 	}
 	step.Rcode = dnsutil.RcodeToString(resp.Rcode)
-	step.Size = len(resp.Data)
+	step.Size = len(transport.Wire(resp))
 	step.Flags = trace.Flags{AA: resp.Authoritative, EDNS: resp.UDPSize > 0}
 	step.Kind = trace.KindError
 	step.Err = "no referral to " + delegated.Zone + " over tcp"

@@ -94,7 +94,8 @@ func TestNewQueryWithoutEDNS(t *testing.T) {
 			if err := req.Pack(); err != nil {
 				t.Fatalf("Pack: %v", err)
 			}
-			arcount := int(req.Data[10])<<8 | int(req.Data[11])
+			wire := transport.Wire(req)
+			arcount := int(wire[10])<<8 | int(wire[11])
 			if got := arcount == 1; got != tt.opt {
 				t.Errorf("got %d additional records, want an OPT record %v", arcount, tt.opt)
 			}
