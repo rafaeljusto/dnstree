@@ -483,7 +483,7 @@ var datagrams = sync.Pool{New: func() any { return new([dns.MaxMsgSize]byte) }}
 // read. RFC 5452 section 9.1.
 func readDatagrams(conn net.Conn, timeout time.Duration, req *dns.Msg) (*dns.Msg, error) {
 	_ = conn.SetDeadline(time.Now().Add(timeout))
-	if _, err := conn.Write(req.Data); err != nil {
+	if _, err := conn.Write(Wire(req)); err != nil {
 		return nil, err
 	}
 
@@ -498,7 +498,7 @@ func readDatagrams(conn net.Conn, timeout time.Duration, req *dns.Msg) (*dns.Msg
 			}
 			return nil, err
 		}
-		resp := &dns.Msg{Data: append([]byte(nil), buf[:n]...)}
+		resp := framed(buf[:n])
 		switch {
 		case resp.Unpack() != nil:
 			ignored = errors.New("a datagram that did not read as DNS")

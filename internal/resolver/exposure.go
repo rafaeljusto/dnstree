@@ -165,7 +165,7 @@ func (r *run) probe(ctx context.Context, zone string, server trace.Server, carri
 
 	step.Kind = trace.KindAnswer
 	step.Rcode = dnsutil.RcodeToString(resp.Rcode)
-	step.Size = len(resp.Data)
+	step.Size = len(transport.Wire(resp))
 	step.Flags = trace.Flags{AA: resp.Authoritative, EDNS: resp.UDPSize > 0}
 	step.Probe.State = trace.ProbeClosed
 	read(resp, step.Probe)

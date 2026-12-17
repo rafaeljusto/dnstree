@@ -45,7 +45,7 @@ func NewReplay(exchanges []capture.Exchange) *Replay {
 		if r.made.IsZero() || ex.Sent.Before(r.made) {
 			r.made = ex.Sent
 		}
-		query := &dns.Msg{Data: ex.Query}
+		query := framed(ex.Query)
 		if query.Unpack() != nil || len(query.Question) != 1 {
 			continue
 		}
@@ -124,7 +124,7 @@ func (t *replay) Exchange(ctx context.Context, req *dns.Msg, server netip.AddrPo
 		binary.BigEndian.PutUint16(data, req.ID)
 	}
 	echoCookie(req, data)
-	resp := &dns.Msg{Data: data}
+	resp := framed(data)
 	if err := resp.Unpack(); err != nil {
 		return nil, saved.took, fmt.Errorf("%s %s: %w", t.proto, server, err)
 	}
@@ -146,7 +146,7 @@ func echoCookie(req *dns.Msg, answer []byte) {
 			}
 		}
 	}
-	saved := &dns.Msg{Data: answer}
+	saved := framed(answer)
 	if client == nil || saved.Unpack() != nil {
 		return
 	}

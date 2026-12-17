@@ -87,8 +87,8 @@ func TestReplay(t *testing.T) {
 			if resp.ID != test.req.ID || len(resp.Answer) == 0 {
 				t.Errorf("got answer %d with %v, want %d with the records", resp.ID, resp.Answer, test.req.ID)
 			}
-			if len(resp.Data) != len(exchanges[0].Answer) {
-				t.Errorf("got %d bytes, want the %d that came back when it was asked", len(resp.Data), len(exchanges[0].Answer))
+			if len(transport.Wire(resp)) != len(exchanges[0].Answer) {
+				t.Errorf("got %d bytes, want the %d that came back when it was asked", len(transport.Wire(resp)), len(exchanges[0].Answer))
 			}
 			if rtt != exchanges[0].Took {
 				t.Errorf("got a round trip of %s, want the %s recorded", rtt, exchanges[0].Took)
@@ -181,7 +181,7 @@ func TestReplayEchoesTheCookie(t *testing.T) {
 	if state, _ := transport.EchoedCookie(resp, "a1a2a3a4a5a6a7a8"); state != trace.CookieSupported {
 		t.Errorf("got the cookie %s, want the client half of this walk echoed", state)
 	}
-	if len(resp.Data) != len(exchanges[0].Answer) {
-		t.Errorf("got %d bytes, want the %d that came back", len(resp.Data), len(exchanges[0].Answer))
+	if len(transport.Wire(resp)) != len(exchanges[0].Answer) {
+		t.Errorf("got %d bytes, want the %d that came back", len(transport.Wire(resp)), len(exchanges[0].Answer))
 	}
 }

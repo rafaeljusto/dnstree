@@ -36,13 +36,13 @@ func datagrams(t *testing.T, write func(req *dns.Msg) []*dns.Msg) netip.AddrPort
 		if err != nil {
 			return
 		}
-		req := &dns.Msg{Data: buf[:n]}
+		req := transport.Framed(buf[:n])
 		if req.Unpack() != nil {
 			return
 		}
 		for _, reply := range write(req) {
 			if reply.Pack() == nil {
-				_, _ = conn.WriteTo(reply.Data, from)
+				_, _ = conn.WriteTo(transport.Wire(reply), from)
 			}
 		}
 	}()
@@ -275,5 +275,5 @@ func packed(t *testing.T, owner string) []byte {
 	if err := resp.Pack(); err != nil {
 		t.Fatalf("Pack: %v", err)
 	}
-	return resp.Data
+	return transport.Wire(resp)
 }

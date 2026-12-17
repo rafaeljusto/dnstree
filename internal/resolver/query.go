@@ -98,7 +98,7 @@ func (r *run) query(ctx context.Context, zone string, server trace.Server, qname
 	// rather than the question's, so it belongs to whichever attempt the hop
 	// kept: an answer refetched over TCP was bounded by nothing, whatever the
 	// datagram that failed before it advertised.
-	step.Size = len(resp.Data)
+	step.Size = len(transport.Wire(resp))
 	if step.Proto == transport.ProtoUDP {
 		step.Limit = int(cmp.Or(udpSize, dns.MinMsgSize))
 	}
