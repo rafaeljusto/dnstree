@@ -51,7 +51,7 @@ jobs:
       # golangci-lint does not replace this: its bundled govet ships a
       # different set of analysers, and misses appends and slog among others.
       - run: go vet ./...
-      - uses: golangci/golangci-lint-action@v9
+      - uses: golangci/golangci-lint-action@v10
         with:
           version: v2.14.0
       - uses: hadolint/hadolint-action@v3.5.0
